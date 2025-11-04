@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cart — Krish Techmart</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">KT</div>
+      <div>
+        <h1 style="margin:0">Krish Techmart</h1>
+        <div class="header-small">Mobile Accessories · Clothing · Electronics · Toys</div>
+      </div>
+    </div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="products.html">Products</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+      <button class="primary" id="loginBtn">Login / Register</button>
+      <button id="cartOpen">Cart (<span id="cartCount">0</span>)</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    
+<section>
+  <h2>Your Cart</h2>
+  <div id="cartPageItems"></div>
+  <div style="margin-top:12px"><strong>Total:</strong> <span id="cartPageTotal">₹0</span></div>
+  <div style="margin-top:8px"><button class="btn primary" onclick="checkout()">Proceed to Checkout</button></div>
+</section>
+
+  </main>
+
+  <div id="cartPanel" class="cart-panel"><h4>Your Cart</h4><div id="cartItems"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><div><strong>Total:</strong> <span id="cartTotal">₹0</span></div><div><button class="btn ghost" onclick="clearCart()">Clear</button> <button class="btn primary" onclick="checkout()">Checkout</button></div></div></div>
+
+  <div id="modalBackdrop" class="modal-backdrop"><div class="modal"><h3 id="authTitle">Login</h3><form id="authForm" onsubmit="handleAuth(event)"><input id="authEmail" type="email" placeholder="Email" required style="width:100%;padding:8px;margin-bottom:8px"><input id="authPassword" type="password" placeholder="Password" required style="width:100%;padding:8px;margin-bottom:8px"><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn ghost" onclick="toggleAuthMode()">Switch</button><button type="submit" class="btn primary">Submit</button></div></form></div></div>
+
+  <footer><div>© Krish Techmart</div><div>Royal Blue + Silver</div></footer>
+
+<script>
+// Shared product data
+const products = [
+  {id:1,title:'Silicone Phone Case',category:'Mobile Accessories',price:299,img:'https://via.placeholder.com/800x600?text=Phone+Case'},
+  {id:2,title:'Fast USB-C Charger',category:'Electronics',price:499,img:'https://via.placeholder.com/800x600?text=Charger'},
+  {id:3,title:'Wireless Earbuds',category:'Electronics',price:1299,img:'https://via.placeholder.com/800x600?text=Earbuds'},
+  {id:4,title:'Graphic T-Shirt',category:'Clothing',price:699,img:'https://via.placeholder.com/800x600?text=T-Shirt'},
+  {id:5,title:'Kids Building Blocks',category:'Toys',price:899,img:'https://via.placeholder.com/800x600?text=Blocks'},
+  {id:6,title:'Tempered Glass Screen',category:'Mobile Accessories',price:199,img:'https://via.placeholder.com/800x600?text=Screen+Guard'}
+];
+
+function readCart(){return JSON.parse(localStorage.getItem('kt_cart')||'[]');}
+function writeCart(c){localStorage.setItem('kt_cart',JSON.stringify(c));updateCartUI();}
+function addToCart(id){const cart=readCart();const f=cart.find(i=>i.id===id);if(f)f.qty++;else{const p=products.find(x=>x.id===id);cart.push({id:p.id,title:p.title,price:p.price,img:p.img,qty:1})}writeCart(cart);toast('Added to cart')}
+function updateCartUI(){const cart=readCart();const countEl=document.getElementById('cartCount'); if(countEl) countEl.innerText=cart.reduce((s,i)=>s+i.qty,0); const div=document.getElementById('cartItems'); if(!div) return; div.innerHTML=''; let total=0; cart.forEach(it=>{total+=it.price*it.qty; div.innerHTML+=`<div style="display:flex;gap:8px;padding:8px 0;border-bottom:1px dashed #eef2f8"><img src="${'{'}{it.img}{'}'}" style="width:64px;height:64px;object-fit:cover;border-radius:6px"><div style="flex:1"><b>${'{'}{it.title}{'}'}</b><div>₹${'{'}{it.price}{'}'} × ${'{'}{it.qty}{'}'}</div><div style="margin-top:6px"><button class="btn ghost" onclick="changeQty(${'{'}{it.id}{'}'},-1)">-</button> <button class="btn ghost" onclick="changeQty(${'{'}{it.id}{'}'},1)">+</button> <button class="btn" onclick="removeItem(${'{'}{it.id}{'}'})">Remove</button></div></div></div>`}); document.getElementById('cartTotal').innerText='₹'+total;}
+function changeQty(id,d){const c=readCart();const f=c.find(i=>i.id===id);if(!f) return;f.qty+=d;if(f.qty<=0) c.splice(c.indexOf(f),1);writeCart(c);}
+function removeItem(id){writeCart(readCart().filter(i=>i.id!==id));}
+function clearCart(){localStorage.removeItem('kt_cart');updateCartUI();toast('Cart cleared');}
+function checkout(){const c=readCart();if(!c.length){toast('Cart empty');return}const name=prompt('Name:');if(!name)return;const addr=prompt('Address:');if(!addr)return;const order={id:'ORD'+Date.now(),name,addr,items:c,total:c.reduce((s,i)=>s+i.price*i.qty,0)};console.log('Order',order);clearCart();alert('Order placed — ID '+order.id)}
+
+// UI helpers
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1600);}
+document.getElementById('cartOpen').onclick=()=>{const p=document.getElementById('cartPanel');p.style.display=p.style.display==='block'?'none':'block';updateCartUI();}
+document.getElementById('loginBtn').onclick=()=>{document.getElementById('modalBackdrop').style.display='flex';}
+document.getElementById('modalBackdrop').onclick=e=>{if(e.target.id==='modalBackdrop')e.target.style.display='none';}
+let authMode='login';function toggleAuthMode(){authMode=authMode==='login'?'register':'login';document.getElementById('authTitle').innerText=authMode==='login'?'Login':'Register'}
+function handleAuth(e){e.preventDefault();alert(authMode==='login'?'Logged in':'Registered');document.getElementById('modalBackdrop').style.display='none'}
+
+
+function renderCartPage(){const wrap=document.getElementById('cartPageItems');wrap.innerHTML='';const c=readCart();let total=0;c.forEach(it=>{total+=it.price*it.qty;wrap.innerHTML+=`<div class='card' style='display:flex;gap:10px;align-items:center'><img src='${it.img}' style='width:80px;height:80px;object-fit:cover'><div style='flex:1'><b>${it.title}</b><div>₹${it.price} × ${it.qty}</div><div style='margin-top:6px'><button class='btn ghost' onclick='changeQty(${it.id},-1)'>-</button> <button class='btn ghost' onclick='changeQty(${it.id},1)'>+</button> <button class='btn' onclick='removeItem(${it.id})'>Remove</button></div></div></div>`});document.getElementById('cartPageTotal').innerText='₹'+total}
+renderCartPage();
+
+
+</script>
+</body></html>
